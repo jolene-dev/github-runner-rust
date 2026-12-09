@@ -56,11 +56,21 @@ fi
 
 github_api_post() {
   local endpoint="$1"
-  curl -fsSL -X POST \
+  local url="${API_BASE}${endpoint}"
+  local tmp_body http_code
+  tmp_body="$(mktemp)"
+  http_code="$(curl -sS -o "${tmp_body}" -w '%{http_code}' -X POST \
     -H "Accept: application/vnd.github+json" \
     -H "Authorization: Bearer ${PAT_VALUE}" \
     -H "X-GitHub-Api-Version: 2022-11-28" \
-    "${API_BASE}${endpoint}" | jq -r '.token // empty'
+    "${url}")"
+  if [[ "${http_code}" -lt 200 || "${http_code}" -ge 300 ]]; then
+    echo "error: POST ${url} returned HTTP ${http_code}: $(cat "${tmp_body}")" >&2
+    rm -f "${tmp_body}"
+    return 1
+  fi
+  jq -r '.token // empty' "${tmp_body}"
+  rm -f "${tmp_body}"
 }
 
 cd /opt/actions-runner
