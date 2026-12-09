@@ -137,8 +137,18 @@ config_present() {
 if [[ "${RUNNER_MODE}" == "register" ]]; then
   mkdir -p "${RUNNER_CONFIG_DIR}"
   if [[ "${RUNNER_FORCE_REREGISTER}" != "true" && "${RUNNER_FORCE_REREGISTER}" != "1" ]] && config_present "${RUNNER_CONFIG_DIR}"; then
-    echo "Runner config already present in ${RUNNER_CONFIG_DIR}; skipping registration."
-    exit 0
+    if [[ -n "${GITHUB_REPO:-}" || -n "${GITHUB_ORG:-}" ]]; then
+      resolve_github_target
+      existing_url="$(jq -r '.gitHubUrl // empty' "${RUNNER_CONFIG_DIR}/.runner" 2>/dev/null || true)"
+      if [[ -z "${existing_url}" || "${existing_url,,}" == "${RUNNER_URL,,}" ]]; then
+        echo "Runner config already present in ${RUNNER_CONFIG_DIR} for ${RUNNER_URL}; skipping registration."
+        exit 0
+      fi
+      echo "Runner target changed (${existing_url} -> ${RUNNER_URL}); re-registering..."
+    else
+      echo "Runner config already present in ${RUNNER_CONFIG_DIR}; skipping registration."
+      exit 0
+    fi
   fi
 
   resolve_github_target
@@ -168,7 +178,8 @@ if [[ "${RUNNER_MODE}" == "run" ]]; then
   install -m 0644 "${RUNNER_CONFIG_DIR}/.runner" /opt/actions-runner/.runner
 
   bootstrap_rust
-  exec ./run.sh
+  # Exec Runner.Listener directly so SIGTERM is delivered to the listener for graceful shutdown
+  exec ./bin/Runner.Listener run
 fi
 
 # Default mode: RUNNER_MODE=all (register on startup, run, deregister on clean shutdown)
