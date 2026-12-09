@@ -18,12 +18,26 @@ ARG RUNNER_UID
 ARG RUNNER_GID
 
 LABEL org.opencontainers.image.title="github-runner-rust" \
-      org.opencontainers.image.description="Self-hosted GitHub Actions runner for Rust and Debian (.deb) builds with sccache" \
+      org.opencontainers.image.description="Self-hosted GitHub Actions runner for Rust and Debian (.deb) builds (amd64 & arm64) with sccache" \
       org.opencontainers.image.source="https://github.com/jolene-dev/github-runner-rust"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Native Rust build deps, fast linkers (lld, mold), and Debian packaging tools
+# Enable arm64 multiarch (Ubuntu 24.04 uses archive.ubuntu.com for amd64 and ports.ubuntu.com for arm64)
+RUN set -eux; \
+    sed -i '/^Types:/a Architectures: amd64' /etc/apt/sources.list.d/ubuntu.sources; \
+    printf '%s\n' \
+      'Types: deb' \
+      'URIs: http://ports.ubuntu.com/ubuntu-ports' \
+      'Suites: noble noble-updates noble-security' \
+      'Components: main universe' \
+      'Architectures: arm64' \
+      'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' \
+      > /etc/apt/sources.list.d/ubuntu-arm64.sources; \
+    dpkg --add-architecture arm64
+
+# Native Rust build deps, arm64 cross-compiler, fast linkers (lld, mold),
+# Debian packaging tools, and common Linux GUI/audio/device dev libraries (amd64 + arm64)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
@@ -34,16 +48,34 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     devscripts \
     dpkg-dev \
     fakeroot \
+    g++-aarch64-linux-gnu \
+    gcc-aarch64-linux-gnu \
     git \
     jq \
+    libasound2-dev \
+    libasound2-dev:arm64 \
     liblzma-dev \
+    liblzma-dev:arm64 \
+    libpcsclite-dev \
+    libpcsclite-dev:arm64 \
     libssl-dev \
+    libssl-dev:arm64 \
+    libudev-dev \
+    libudev-dev:arm64 \
+    libwayland-dev \
+    libwayland-dev:arm64 \
+    libx11-dev \
+    libx11-dev:arm64 \
+    libxkbcommon-dev \
+    libxkbcommon-dev:arm64 \
     lintian \
     lld \
     mold \
     pkg-config \
+    pkg-config-aarch64-linux-gnu \
     xz-utils \
     zlib1g-dev \
+    zlib1g-dev:arm64 \
     zstd \
     && rm -rf /var/lib/apt/lists/*
 
@@ -91,7 +123,13 @@ RUN chmod 0755 /usr/local/bin/entrypoint.sh
 ENV HOME=/tmp/runner-home \
     CARGO_HOME=/cache/cargo \
     RUSTUP_HOME=/cache/rustup \
-    PATH="/cache/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    PATH="/cache/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+    CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
+    CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ \
+    AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar \
+    PKG_CONFIG_ALLOW_CROSS=1 \
+    PKG_CONFIG_aarch64_unknown_linux_gnu=aarch64-linux-gnu-pkg-config
 
 USER ${RUNNER_UID}:${RUNNER_GID}
 

@@ -7,6 +7,7 @@ RUNNER_LABELS="${RUNNER_LABELS:-self-hosted,linux,x64,rust,deb}"
 RUNNER_GROUP="${RUNNER_GROUP:-default}"
 RUNNER_WORKDIR="${RUNNER_WORKDIR:-/_work}"
 RUST_DEFAULT_TOOLCHAIN="${RUST_DEFAULT_TOOLCHAIN:-stable}"
+RUST_EXTRA_TARGETS="${RUST_EXTRA_TARGETS:-aarch64-unknown-linux-gnu}"
 
 # Ensure HOME is set to a writable path even when running under an arbitrary UID:GID
 if [[ -z "${HOME:-}" || "${HOME}" == "/" ]]; then
@@ -52,6 +53,16 @@ elif ! rustup show active-toolchain >/dev/null 2>&1; then
   echo "Completing Rust toolchain (${RUST_DEFAULT_TOOLCHAIN}) setup in ${RUSTUP_HOME}..."
   rustup toolchain install "${RUST_DEFAULT_TOOLCHAIN}" --profile default
   rustup default "${RUST_DEFAULT_TOOLCHAIN}"
+fi
+
+# Ensure extra rustup targets (e.g. aarch64-unknown-linux-gnu) are installed in persistent RUSTUP_HOME
+if [[ -n "${RUST_EXTRA_TARGETS}" ]]; then
+  for target in ${RUST_EXTRA_TARGETS}; do
+    if ! rustup target list --installed | grep -qx "${target}"; then
+      echo "Installing Rust target ${target}..."
+      rustup target add "${target}"
+    fi
+  done
 fi
 
 github_api_post() {
