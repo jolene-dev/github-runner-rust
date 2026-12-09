@@ -72,7 +72,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     lld \
     mold \
     pkg-config \
-    pkg-config-aarch64-linux-gnu \
     xz-utils \
     zlib1g-dev \
     zlib1g-dev:arm64 \
@@ -129,7 +128,7 @@ ENV HOME=/tmp/runner-home \
     CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ \
     AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar \
     PKG_CONFIG_ALLOW_CROSS=1 \
-    PKG_CONFIG_aarch64_unknown_linux_gnu=aarch64-linux-gnu-pkg-config
+    PKG_CONFIG_LIBDIR_aarch64_unknown_linux_gnu=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
 
 USER ${RUNNER_UID}:${RUNNER_GID}
 
