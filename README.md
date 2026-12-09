@@ -25,10 +25,14 @@ Pinned tags matching the bundled `actions/runner` version (for example `ghcr.io/
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `GITHUB_REPO` | One of `GITHUB_REPO` / `GITHUB_ORG` | — | Repository slug (`owner/repo`) for a repo-scoped runner |
-| `GITHUB_ORG` | One of `GITHUB_REPO` / `GITHUB_ORG` | — | Organization name for an org-scoped runner |
-| `GITHUB_PAT_FILE` | One of `GITHUB_PAT_FILE` / `GITHUB_PAT` | `/run/secrets/github-runner/pat` | Path to a file containing a GitHub PAT with runner registration permissions |
-| `GITHUB_PAT` | One of `GITHUB_PAT_FILE` / `GITHUB_PAT` | — | GitHub PAT passed directly via environment |
+| `RUNNER_MODE` | No | `all` | `register` (one-time registrar init container), `run` (runner using persisted config without PAT), or `all` (register and run in one container) |
+| `RUNNER_CONFIG_DIR` | No | `/runner-config` | Shared directory for persisted `.runner`/`.credentials*` files in `register`/`run` modes |
+| `RUNNER_FORCE_REREGISTER` | No | `false` | Set to `true` in `register` mode to re-register even if config files already exist |
+| `GITHUB_REPO` | One of `GITHUB_REPO` / `GITHUB_ORG` (`register`/`all`) | — | Repository slug (`owner/repo`) for a repo-scoped runner |
+| `GITHUB_ORG` | One of `GITHUB_REPO` / `GITHUB_ORG` (`register`/`all`) | — | Organization name for an org-scoped runner |
+| `GITHUB_PAT_FILE` | One of `GITHUB_PAT_FILE` / `GITHUB_PAT` / `RUNNER_REGISTRATION_TOKEN` (`register`/`all`) | `/run/secrets/github-runner/pat` | Path to a file containing a GitHub PAT with runner registration permissions |
+| `GITHUB_PAT` | One of `GITHUB_PAT_FILE` / `GITHUB_PAT` / `RUNNER_REGISTRATION_TOKEN` (`register`/`all`) | — | GitHub PAT passed directly via environment |
+| `RUNNER_REGISTRATION_TOKEN` | Optional (`register`/`all`) | — | Short-lived registration token from GitHub UI (skips PAT API call) |
 | `RUNNER_NAME` | No | container hostname | Runner name shown in GitHub |
 | `RUNNER_LABELS` | No | `self-hosted,linux,x64,rust,deb` | Comma-separated runner labels |
 | `RUNNER_GROUP` | No | `default` | Runner group name |
@@ -47,15 +51,34 @@ Pinned tags matching the bundled `actions/runner` version (for example `ghcr.io/
 
 The image runs non-root by default (`1001:1001`) and also supports running under any arbitrary `UID:GID` via `user:`.
 
+Using separate `register` and `run` containers keeps the GitHub PAT out of the long-running runner container so workflow jobs cannot read it:
+
 ```yaml
 services:
-  github-runner-rust:
+  github-runner-registrar:
     image: ghcr.io/jolene-dev/github-runner-rust:2.338.2
     environment:
+      - RUNNER_MODE=register
       - GITHUB_REPO=owner/repo
       - RUNNER_NAME=rust-deb-runner
       - RUNNER_LABELS=self-hosted,linux,x64,rust,deb
       - GITHUB_PAT_FILE=/run/secrets/github-runner/pat
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./secrets:/run/secrets/github-runner:ro
+      - ./config:/runner-config
+    restart: "no"
+
+  github-runner-rust:
+    image: ghcr.io/jolene-dev/github-runner-rust:2.338.2
+    depends_on:
+      github-runner-registrar:
+        condition: service_completed_successfully
+    environment:
+      - RUNNER_MODE=run
       - CARGO_HOME=/cache/cargo
       - RUSTUP_HOME=/cache/rustup
       - CARGO_TARGET_DIR=/cache/target
@@ -79,7 +102,7 @@ services:
     tmpfs:
       - /tmp:exec
     volumes:
-      - ./secrets:/run/secrets/github-runner:ro
+      - ./config:/runner-config:ro
       - ./work:/_work
       - ./cache/cargo:/cache/cargo
       - ./cache/rustup:/cache/rustup

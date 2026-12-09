@@ -113,8 +113,8 @@ RUN set -eux; \
 # Default non-root user; container also supports running under any arbitrary UID:GID via `user:`
 RUN groupadd -g "${RUNNER_GID}" runner \
     && useradd -m -u "${RUNNER_UID}" -g "${RUNNER_GID}" -s /bin/bash runner \
-    && mkdir -p /_work /cache/cargo /cache/rustup /cache/sccache /cache/target /tmp/runner-home \
-    && chmod 1777 /_work /cache /cache/cargo /cache/rustup /cache/sccache /cache/target /tmp/runner-home
+    && mkdir -p /_work /cache/cargo /cache/rustup /cache/sccache /cache/target /runner-config /tmp/runner-home \
+    && chmod 1777 /_work /cache /cache/cargo /cache/rustup /cache/sccache /cache/target /runner-config /tmp/runner-home
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh
