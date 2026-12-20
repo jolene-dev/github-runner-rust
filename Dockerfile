@@ -39,6 +39,7 @@ RUN set -eux; \
 # Native Rust build deps, arm64 cross-compiler, fast linkers (lld, mold),
 # Debian packaging tools, and common Linux GUI/audio/device dev libraries (amd64 + arm64)
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    apt-utils \
     build-essential \
     ca-certificates \
     clang \
@@ -51,6 +52,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++-aarch64-linux-gnu \
     gcc-aarch64-linux-gnu \
     git \
+    gnupg \
     jq \
     libasound2-dev \
     libasound2-dev:arm64 \
