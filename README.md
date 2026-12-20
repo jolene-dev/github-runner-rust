@@ -7,7 +7,7 @@ Self-hosted GitHub Actions runner container image (`linux/amd64`) built on Ubunt
 - Official GitHub `actions/runner` (`2.338.2`)
 - `rustup-init` (bootstraps the Rust toolchain into persistent `RUSTUP_HOME` / `CARGO_HOME` on first run)
 - `sccache` (`0.21.0`) for content-addressed Rust compilation caching
-- `cargo-deb` (`3.8.0`) plus Debian packaging tools (`dpkg-dev`, `debhelper`, `devscripts`, `fakeroot`, `lintian`)
+- `cargo-deb` (`3.8.0`) plus Debian packaging and APT repository tools (`apt-utils`, `dpkg-dev`, `debhelper`, `devscripts`, `fakeroot`, `gnupg`, `lintian`)
 - Native build toolchain, `aarch64-linux-gnu` cross-compiler, fast linkers (`build-essential`, `gcc-aarch64-linux-gnu`, `g++-aarch64-linux-gnu`, `clang`, `lld`, `mold`, `cmake`, `pkg-config`)
 - Multiarch (`amd64` + `arm64`) dev libraries (`libssl-dev`, `libx11-dev`, `libwayland-dev`, `libxkbcommon-dev`, `libasound2-dev`, `libudev-dev`, `libpcsclite-dev`)
 
